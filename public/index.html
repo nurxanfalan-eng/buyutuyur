@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#833AB4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Insta Downloader">
+  <meta name="description" content="Instagram videolarını HD keyfiyyətdə endirin">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Insta Downloader</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --grad: linear-gradient(135deg, #833AB4, #FD1D1D, #FCB045);
+      --dark: #0a0a0a;
+      --card: #111111;
+      --border: #222222;
+      --text: #ffffff;
+      --muted: #888888;
+      --accent: #c13584;
+    }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Install Banner */
+    #install-banner {
+      display: none;
+      background: var(--grad);
+      padding: 12px 16px;
+      text-align: center;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      animation: slideDown 0.4s ease;
+    }
+
+    #install-banner.show { display: flex; align-items: center; justify-content: space-between; }
+
+    @keyframes slideDown {
+      from { transform: translateY(-100%); }
+      to { transform: translateY(0); }
+    }
+
+    #install-banner p { font-size: 14px; font-weight: 500; }
+    #install-banner .btns { display: flex; gap: 8px; }
+    #install-btn {
+      background: rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+    #close-banner {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    /* Header */
+    header {
+      background: var(--grad);
+      padding: 20px 16px 24px;
+      text-align: center;
+      position: relative;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 24px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Input Section */
+    .input-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    #url-input {
+      flex: 1;
+      background: #1a1a1a;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #url-input:focus { border-color: var(--accent); }
+    #url-input::placeholder { color: var(--muted); }
+
+    .paste-btn {
+      background: #1a1a1a;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      padding: 12px 14px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .paste-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    #find-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--grad);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 14px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    #find-btn:active { transform: scale(0.98); opacity: 0.9; }
+    #find-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Error */
+    .error-msg {
+      background: rgba(255, 59, 48, 0.12);
+      border: 1px solid rgba(255, 59, 48, 0.3);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #ff6b6b;
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* Video Preview Card */
+    #video-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: none;
+      margin-bottom: 20px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .video-preview {
+      position: relative;
+      background: #000;
+      aspect-ratio: 9/16;
+      max-height: 420px;
+      overflow: hidden;
+    }
+
+    .video-preview video,
+    .video-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .video-preview .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    .play-overlay .play-circle {
+      width: 60px;
+      height: 60px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+
+    .video-info {
+      padding: 16px;
+    }
+
+    .video-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .video-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Progress */
+    #progress-wrap {
+      display: none;
+      margin-bottom: 16px;
+    }
+
+    .progress-bar-bg {
+      background: #1a1a1a;
+      border-radius: 50px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--grad);
+      border-radius: 50px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Download Button */
+    #download-btn {
+      width: 100%;
+      background: var(--grad);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 16px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    #download-btn:active { transform: scale(0.98); }
+    #download-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .dl-icon { font-size: 20px; }
+
+    /* Success State */
+    #success-card {
+      background: rgba(52, 199, 89, 0.1);
+      border: 1px solid rgba(52, 199, 89, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      display: none;
+      margin-bottom: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    #success-card .success-icon { font-size: 32px; margin-bottom: 8px; }
+    #success-card p { font-size: 14px; color: #34c759; font-weight: 500; }
+    #success-card small { font-size: 12px; color: var(--muted); }
+
+    /* How To */
+    .how-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .how-section h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .step:last-child { margin-bottom: 0; }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      background: var(--grad);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      font-size: 13px;
+      color: #cccccc;
+      line-height: 1.5;
+      padding-top: 4px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Mobile safe area */
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+      footer { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PWA Install Banner -->
+<div id="install-banner">
+  <p>📲 Ana ekrana əlavə et</p>
+  <div class="btns">
+    <button id="install-btn">Yüklə</button>
+    <button id="close-banner">✕</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📸</div>
+    <h1>Insta Downloader</h1>
+  </div>
+  <p>Logo və intro olmadan HD video endir</p>
+</header>
+
+<!-- Main -->
+<main>
+
+  <!-- Input Card -->
+  <div class="input-card">
+    <div class="input-label">Instagram video linki yapışdır</div>
+    <div class="input-group">
+      <input
+        id="url-input"
+        type="url"
+        placeholder="https://www.instagram.com/reel/..."
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+      >
+      <button class="paste-btn" id="paste-btn" title="Yapışdır">📋</button>
+    </div>
+    <button id="find-btn">🔍 Videonu Tap</button>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <!-- Video Card -->
+  <div id="video-card">
+    <div class="video-preview" id="preview-wrap">
+      <img id="thumb-img" src="" alt="Video önizləmə">
+      <div class="play-overlay" id="play-overlay">
+        <div class="play-circle">▶</div>
+      </div>
+    </div>
+
+    <div class="video-info">
+      <div class="video-title" id="video-title"></div>
+      <div class="video-meta">
+        <div class="meta-item">🎬 <span id="video-quality"></span></div>
+        <div class="meta-item">⏱ <span id="video-dur"></span></div>
+      </div>
+
+      <!-- Progress -->
+      <div id="progress-wrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-text" id="progress-text">Hazırlaşır...</div>
+      </div>
+
+      <!-- Success -->
+      <div id="success-card">
+        <div class="success-icon">✅</div>
+        <p>Video uğurla endirildi!</p>
+        <small>Qalereyanı yoxla</small>
+      </div>
+
+      <!-- Download Button -->
+      <button id="download-btn">
+        <span class="dl-icon">⬇️</span>
+        <span id="dl-btn-text">HD Videonu Endir</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- How To Use -->
+  <div class="how-section">
+    <h3>Necə istifadə etmək olar</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-text">Instagramda videonu tap, "Paylaş" → "Linki kopyala" et</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-text">Linki yuxarıdakı xanaya yapışdır</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-text">"Videonu Tap" düyməsinə bas və önizləmənin yüklənməsini gözlə</div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-text">"HD Videonu Endir" düyməsinə bas — video qalereyana düşür</div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p>© 2024 Insta Downloader • HD Keyfiyyət</p>
+</footer>
+
+<!-- Socket.IO -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+(function() {
+  'use strict';
+
+  // Elements
+  const urlInput = document.getElementById('url-input');
+  const pasteBtn = document.getElementById('paste-btn');
+  const findBtn = document.getElementById('find-btn');
+  const errorMsg = document.getElementById('error-msg');
+  const videoCard = document.getElementById('video-card');
+  const thumbImg = document.getElementById('thumb-img');
+  const playOverlay = document.getElementById('play-overlay');
+  const videoTitle = document.getElementById('video-title');
+  const videoQuality = document.getElementById('video-quality');
+  const videoDur = document.getElementById('video-dur');
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressText = document.getElementById('progress-text');
+  const successCard = document.getElementById('success-card');
+  const downloadBtn = document.getElementById('download-btn');
+  const dlBtnText = document.getElementById('dl-btn-text');
+  const installBanner = document.getElementById('install-banner');
+  const installBtn = document.getElementById('install-btn');
+  const closeBanner = document.getElementById('close-banner');
+
+  let currentUrl = '';
+  let deferredPrompt = null;
+  let socket = null;
+
+  // Socket.IO connection
+  try {
+    socket = io();
+    socket.on('connect', () => console.log('Socket connected'));
+    socket.on('progress', ({ percent, status }) => {
+      progressFill.style.width = percent + '%';
+      progressText.textContent = status;
+    });
+    socket.on('done', ({ fileId }) => {
+      // Trigger file download
+      const a = document.createElement('a');
+      a.href = `/api/serve/${fileId}`;
+      a.download = `instagram_video_${Date.now()}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showSuccess();
+    });
+    socket.on('error', ({ message }) => {
+      showError(message);
+      resetDownloadBtn();
+    });
+  } catch(e) {
+    console.warn('Socket.IO not available:', e);
+  }
+
+  // PWA Install
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show banner if not dismissed
+    if (!localStorage.getItem('pwa-dismissed')) {
+      installBanner.classList.add('show');
+      document.body.style.paddingTop = '52px';
+    }
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBanner.classList.remove('show');
+      document.body.style.paddingTop = '';
+    }
+  });
+
+  closeBanner.addEventListener('click', () => {
+    installBanner.classList.remove('show');
+    document.body.style.paddingTop = '';
+    localStorage.setItem('pwa-dismissed', '1');
+  });
+
+  // Paste button
+  pasteBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        urlInput.value = text;
+        urlInput.dispatchEvent(new Event('input'));
+      }
+    } catch (e) {
+      urlInput.focus();
+    }
+  });
+
+  // Format duration
+  function formatDuration(seconds) {
+    if (!seconds) return '';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  // Show error
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+  }
+
+  function hideError() {
+    errorMsg.style.display = 'none';
+  }
+
+  // Find video
+  findBtn.addEventListener('click', findVideo);
+  urlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') findVideo();
+  });
+
+  async function findVideo() {
+    const url = urlInput.value.trim();
+    if (!url) {
+      showError('Zəhmət olmasa Instagram linki daxil edin');
+      return;
+    }
+
+    hideError();
+    videoCard.style.display = 'none';
+    successCard.style.display = 'none';
+    progressWrap.style.display = 'none';
+    downloadBtn.style.display = 'flex';
+
+    findBtn.disabled = true;
+    findBtn.innerHTML = '<span class="spinner"></span> Axtarılır...';
+
+    try {
+      const resp = await fetch('/api/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+
+      const data = await resp.json();
+
+      if (!resp.ok || !data.success) {
+        throw new Error(data.error || 'Video tapılmadı');
+      }
+
+      currentUrl = url;
+      renderVideo(data.video);
+
+    } catch (err) {
+      showError(err.message || 'Xəta baş verdi. Linki yoxlayın.');
+    } finally {
+      findBtn.disabled = false;
+      findBtn.innerHTML = '🔍 Videonu Tap';
+    }
+  }
+
+  function renderVideo(video) {
+    videoTitle.textContent = video.title || 'Instagram Video';
+
+    if (video.height) {
+      videoQuality.textContent = video.height + 'p HD';
+    } else {
+      videoQuality.textContent = 'HD';
+    }
+
+    if (video.duration) {
+      videoDur.textContent = formatDuration(video.duration);
+    }
+
+    if (video.thumbnail) {
+      thumbImg.src = video.thumbnail;
+      thumbImg.onerror = () => { thumbImg.style.display = 'none'; };
+    }
+
+    videoCard.style.display = 'block';
+    resetDownloadBtn();
+
+    // Scroll to card
+    setTimeout(() => {
+      videoCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  }
+
+  // Download
+  downloadBtn.addEventListener('click', startDownload);
+
+  async function startDownload() {
+    if (!currentUrl) return;
+
+    downloadBtn.disabled = true;
+    downloadBtn.innerHTML = '<span class="spinner"></span><span>Hazırlaşır...</span>';
+    progressWrap.style.display = 'block';
+    progressFill.style.width = '0%';
+    progressText.textContent = 'Başlayır...';
+    successCard.style.display = 'none';
+    hideError();
+
+    // Use Socket.IO if available
+    if (socket && socket.connected) {
+      socket.emit('download', { url: currentUrl });
+      return;
+    }
+
+    // Fallback: HTTP download
+    try {
+      progressText.textContent = 'Endirilir...';
+
+      // Try streaming download
+      const downloadUrl = `/api/download?url=${encodeURIComponent(currentUrl)}`;
+
+      // Method 1: iframe trick for gallery save (works on mobile)
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isMobile = /Android|iPhone|iPad/.test(navigator.userAgent);
+
+      if (isMobile) {
+        // For mobile: try to open directly which allows gallery save
+        progressText.textContent = 'Endirmə başladı...';
+        progressFill.style.width = '50%';
+
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = `instagram_video_${Date.now()}.mp4`;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+
+        setTimeout(() => {
+          document.body.removeChild(a);
+          progressFill.style.width = '100%';
+          showSuccess();
+        }, 2000);
+      } else {
+        // Desktop: fetch as blob
+        progressText.textContent = 'Video yüklənir...';
+        
+        const resp = await fetch(downloadUrl);
+        if (!resp.ok) throw new Error('Endirmə uğursuz oldu');
+
+        const total = parseInt(resp.headers.get('content-length') || '0');
+        const reader = resp.body.getReader();
+        const chunks = [];
+        let received = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          if (total) {
+            const pct = Math.round((received / total) * 100);
+            progressFill.style.width = pct + '%';
+            progressText.textContent = `Endirilir... ${pct}%`;
+          } else {
+            progressText.textContent = `Endirilir... ${(received / 1024 / 1024).toFixed(1)} MB`;
+          }
+        }
+
+        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `instagram_video_${Date.now()}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+        showSuccess();
+      }
+
+    } catch (err) {
+      showError(err.message || 'Endirmə uğursuz oldu');
+      resetDownloadBtn();
+    }
+  }
+
+  function showSuccess() {
+    progressWrap.style.display = 'none';
+    successCard.style.display = 'block';
+    downloadBtn.style.display = 'none';
+    
+    setTimeout(() => {
+      downloadBtn.style.display = 'flex';
+      resetDownloadBtn();
+    }, 5000);
+  }
+
+  function resetDownloadBtn() {
+    downloadBtn.disabled = false;
+    downloadBtn.innerHTML = '<span class="dl-icon">⬇️</span><span id="dl-btn-text">HD Videonu Endir</span>';
+    progressWrap.style.display = 'none';
+  }
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+})();
+</script>
+
+</body>
+</html>
